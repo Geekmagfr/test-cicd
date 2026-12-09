@@ -31,7 +31,7 @@ Candidate data:
 - runner workspaces and checkouts;
 - temporary build directories;
 - dependency and compilation caches;
-- Docker Desktop / Linux VM disk and image layers;
+- Dedicated Linux runner VM disk and image layers;
 - short-lived test artifacts.
 
 All caches must be bounded and disposable. Cache loss must not affect source-of-truth data or reproducibility.
@@ -41,12 +41,12 @@ All caches must be bounded and disposable. Cache loss must not affect source-of-
 The following is an initial planning envelope, not a measured allocation:
 
 - Linux VM memory: start around 6 GB, then tune.
-- Runner concurrency: start at 2 jobs.
+- Runner concurrency: start at 1 for the diagnostic smoke test, then 2 after measurement.
 - VM CPU: start around 4 virtual CPUs, subject to macOS responsiveness.
 - Preserve adequate memory and CPU headroom for macOS and Forgejo.
 - Do not increase concurrency until benchmarks show acceptable latency and memory pressure.
 
-Docker Desktop on macOS uses a Linux virtual machine. Container images must support the target architecture. An ARM64 job does not validate x86_64 compatibility.
+The initial pilot uses a dedicated Linux VM, not the Mac host socket. Container images must support the target architecture. An ARM64 job does not validate x86_64 compatibility. See [pilot preflight](forgejo-pilot.md).
 
 ## Mount and startup safety
 
