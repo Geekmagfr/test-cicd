@@ -31,6 +31,7 @@ Voir :
 - [Décision ADR-0001 — Forge et stratégie CI](docs/architecture/decisions/ADR-0001-forge-and-ci.md)
 - [Stockage sur Mac mini M4](docs/operations/mac-mini-storage.md)
 - [Profils de validation](docs/testing/validation-profiles.md)
+- [Laboratoire de preuve du checkout CI-04.5](docs/testing/checkout-evidence-lab.md)
 
 ## Principes de travail
 
@@ -43,5 +44,5 @@ Voir :
 
 ## Statut
 
-**Phase :** documentation initiale et préparation du prototype.  
+**Phase :** documentation initiale, préparation du prototype Forgejo et essai de preuve de checkout GitHub.  
 **Aucun service de production n'est déclaré opérationnel par ce dépôt.**
