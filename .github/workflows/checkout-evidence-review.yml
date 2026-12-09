@@ -1,0 +1,24 @@
+name: CI independent evidence review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/checkout-evidence-review.yml'
+      - 'tools/verify_checkout_lab.py'
+permissions: {}
+jobs:
+  review:
+    if: github.repository == 'Geekmagfr/test-cicd' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Review previous approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/verify_checkout_lab.py
