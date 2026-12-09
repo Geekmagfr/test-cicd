@@ -1,0 +1,154 @@
+name: CI checkout evidence lab
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  checkout-evidence:
+    name: Checkout evidence lab
+    if: github.repository == 'Geekmagfr/test-cicd' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Checkout exact event commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+      - name: Measure checkout and run fixed control
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+
+          def require(condition):
+              if not condition:
+                  raise SystemExit("Checkout evidence control rejected")
+
+          def git(*args):
+              return subprocess.check_output(
+                  ["git", *args], text=True, timeout=10
+              ).strip()
+
+          sha = os.environ["GITHUB_SHA"]
+          require(re.fullmatch(r"[a-f0-9]{40}", sha))
+          require(os.environ["GITHUB_REPOSITORY"] == "Geekmagfr/test-cicd")
+          require(os.environ["GITHUB_REPOSITORY_ID"] == "1489013696")
+          require(os.environ["GITHUB_EVENT_NAME"] == "push")
+          require(os.environ["GITHUB_REF"] == "refs/heads/main")
+          require(os.environ["GITHUB_WORKFLOW_REF"] ==
+                  "Geekmagfr/test-cicd/.github/workflows/checkout-evidence.yml@refs/heads/main")
+          require(os.environ["GITHUB_WORKFLOW_SHA"] == sha)
+          require(os.environ["GITHUB_JOB"] == "checkout-evidence")
+          require(os.environ["RUNNER_ENVIRONMENT"] == "github-hosted")
+          run_id = int(os.environ["GITHUB_RUN_ID"])
+          attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+          require(run_id > 0 and attempt > 0)
+
+          before = git("rev-parse", "--verify", "HEAD")
+          require(before == sha)
+          require(not git("status", "--porcelain", "--untracked-files=all"))
+          # The only experimental control: verify that the SHA is a Git commit.
+          require(git("cat-file", "-t", sha) == "commit")
+          after = git("rev-parse", "--verify", "HEAD")
+          require(after == before == sha)
+          require(not git("status", "--porcelain", "--untracked-files=all"))
+
+          directory = pathlib.Path(os.environ["RUNNER_TEMP"]) / "blobora-checkout-evidence"
+          directory.mkdir(mode=0o700, exist_ok=False)
+          report = {
+              "format": "blobora-checkout-lab-v1",
+              "repository": "Geekmagfr/test-cicd",
+              "repository_id": 1489013696,
+              "event": "push",
+              "ref": "refs/heads/main",
+              "run_id": run_id,
+              "run_attempt": attempt,
+              "job_key": "checkout-evidence",
+              "workflow": ".github/workflows/checkout-evidence.yml",
+              "workflow_sha": sha,
+              "expected_sha": sha,
+              "before_sha": before,
+              "after_sha": after,
+              "control": "git-commit-type-v1",
+              "result": "success",
+          }
+          data = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
+          require(len(data.encode("utf-8")) <= 2048)
+          (directory / "report.json").write_text(data, encoding="utf-8")
+          PY
+      - name: Sign report
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/blobora-checkout-evidence/report.json
+          predicate-type: https://github.com/Geekmagfr/test-cicd/blobora-checkout-lab/v1
+          predicate-path: ${{ runner.temp }}/blobora-checkout-evidence/report.json
+          push-to-registry: false
+          show-summary: false
+      - name: Verify signature and reject tampering (runner smoke test)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/blobora-checkout-evidence"
+          test -f "$BUNDLE_PATH"
+          test ! -L "$BUNDLE_PATH"
+          test "$(wc -c < "$BUNDLE_PATH")" -le 1048576
+          cp -- "$BUNDLE_PATH" bundle.jsonl
+          gh --version
+          flags=(
+            --repo Geekmagfr/test-cicd
+            --bundle bundle.jsonl
+            --signer-workflow Geekmagfr/test-cicd/.github/workflows/checkout-evidence.yml
+            --source-ref refs/heads/main
+            --source-digest "$GITHUB_SHA"
+            --deny-self-hosted-runners
+            --predicate-type https://github.com/Geekmagfr/test-cicd/blobora-checkout-lab/v1
+          )
+          # This self-check is not an independent trust decision: the expected
+          # digest here is the event SHA, not a separately approved policy.
+          timeout 45s gh attestation verify report.json "${flags[@]}" --signer-digest "$GITHUB_SHA" >/dev/null
+          cp report.json tampered.json
+          printf ' ' >> tampered.json
+          if timeout 45s gh attestation verify tampered.json "${flags[@]}" --signer-digest "$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "Tampered report unexpectedly accepted" >&2
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          if timeout 45s gh attestation verify report.json "${flags[@]}" --signer-digest 0000000000000000000000000000000000000000 >/dev/null 2>&1; then
+            echo "Wrong signer unexpectedly accepted" >&2
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          printf 'Signature smoke test and two rejection cases completed.\n'
+      - name: Retain lab evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checkout-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/blobora-checkout-evidence/report.json
+            ${{ runner.temp }}/blobora-checkout-evidence/bundle.jsonl
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: false
