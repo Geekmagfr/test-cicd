@@ -31,6 +31,7 @@ Voir :
 - [Décision ADR-0001 — Forge et stratégie CI](docs/architecture/decisions/ADR-0001-forge-and-ci.md)
 - [Stockage sur Mac mini M4](docs/operations/mac-mini-storage.md)
 - [Profils de validation](docs/testing/validation-profiles.md)
+- [Annexe — Inventaire des composants et projets évoqués](docs/architecture/annex-open-source-components.md)
 - [Laboratoire de preuve du checkout CI-04.5](docs/testing/checkout-evidence-lab.md)
 - [Prototype Forgejo CI-04.6 et préflight Mac](docs/operations/forgejo-pilot.md)
 
