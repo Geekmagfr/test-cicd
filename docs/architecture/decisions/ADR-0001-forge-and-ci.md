@@ -13,11 +13,11 @@ The reference hardware is an Apple Mac mini M4 with 16 GB unified memory, an int
 ## Decision
 
 1. Adopt self-hosted Forgejo as the intended primary forge.
-2. Keep GitHub as a downstream, one-way mirror.
+2. Keep GitHub as a downstream, one-way mirror. Native Forgejo push mirroring uses force push and is not approved; require non-forcing explicit refs and divergence tests (see [pilot](../../operations/forgejo-pilot.md)).
 3. Start with Forgejo Actions and Forgejo Runner.
 4. Run jobs in isolated, disposable Linux environments, initially targeting ARM64.
 5. Keep test logic and validation contracts portable and independent of forge-specific workflow syntax.
-6. Start with two concurrent jobs and revise only after benchmarking.
+6. Start with one job for the diagnostic smoke test, then two concurrent jobs after measurement.
 7. Keep Dagger as an experiment and Woodpecker as an alternative to benchmark; neither is a mandatory production dependency at this stage.
 8. Require human review for sensitive changes and keep publication credentials outside ordinary CI jobs.
 

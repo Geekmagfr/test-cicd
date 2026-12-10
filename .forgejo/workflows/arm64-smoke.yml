@@ -1,0 +1,17 @@
+name: Forgejo ARM64 isolation smoke
+on:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: blobora-arm64-lab
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Linux ARM64 and no default Docker socket
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in aarch64|arm64) ;; *) exit 1 ;; esac
+          test ! -S /var/run/docker.sock
+          test -z "${DOCKER_HOST:-}"
+          printf 'ARM64 Linux smoke control passed; isolation is not yet certified.\n'

@@ -65,7 +65,7 @@ Forgejo is the intended source of truth once deployed and validated.
 - Pull requests and merges take place on Forgejo.
 - GitHub receives a one-way mirror of Git refs and repository content.
 - Direct changes on GitHub are not part of the normal workflow.
-- Mirror jobs must fail visibly on divergence; they must never silently overwrite the authoritative Forgejo history.
+- Mirror jobs must fail visibly on divergence; they must never overwrite remote history. The [native Forgejo push mirror](https://forgejo.org/docs/latest/user/repo-mirror/) uses force push, so it remains disabled; a separately tested non-forcing push mechanism is required. See [CI-04.6 pilot](../operations/forgejo-pilot.md).
 - Issues, pull requests, comments, settings, secrets and workflow metadata are forge data and are not assumed to be mirrored by Git.
 
 Until Forgejo is operational, existing GitHub repositories and their current workflows remain authoritative. Migration is a separate, explicitly approved step.
@@ -91,7 +91,7 @@ Dagger may be evaluated as a way to define portable, reproducible execution pipe
 - One dedicated Linux ARM64 execution environment hosted by the Mac mini M4.
 - Forgejo server and runner responsibilities logically separated.
 - CI jobs execute in isolated, disposable environments.
-- Start with a concurrency limit of two jobs.
+- Start the diagnostic smoke test with one job, then use a concurrency limit of two after measurement.
 - Increase concurrency only after measuring memory pressure, queue time and disk throughput.
 
 The Mac mini is an Apple Silicon host. Linux containers run through a Linux virtualization layer on macOS; container architecture and image compatibility must be checked explicitly.

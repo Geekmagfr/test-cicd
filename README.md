@@ -32,6 +32,7 @@ Voir :
 - [Stockage sur Mac mini M4](docs/operations/mac-mini-storage.md)
 - [Profils de validation](docs/testing/validation-profiles.md)
 - [Laboratoire de preuve du checkout CI-04.5](docs/testing/checkout-evidence-lab.md)
+- [Prototype Forgejo CI-04.6 et préflight Mac](docs/operations/forgejo-pilot.md)
 
 ## Principes de travail
 
